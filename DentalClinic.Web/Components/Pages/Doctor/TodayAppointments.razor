@@ -1,0 +1,180 @@
+@page "/doctor/today"
+@attribute [Authorize(Roles = RoleNames.Doctor)]
+@inject AuthenticationStateProvider AuthStateProvider
+@inject IDoctorService DoctorService
+@inject IBookingService BookingService
+
+<ClinicPageHeader Title="Today Appointments" Subtitle="Chọn bệnh nhân, xem hồ sơ, thêm chẩn đoán, đơn thuốc và hoàn tất khám." />
+
+<ErrorState Message="@error" />
+
+@if (loading)
+{
+    <LoadingState />
+}
+else
+{
+    <AppointmentTable Items="@appointments" ShowActions="true">
+        <RowActions Context="item">
+            <Button OnClick="() => OpenAppointment(item.Id)">Open</Button>
+        </RowActions>
+    </AppointmentTable>
+}
+
+<Drawer Title="@("Patient Detail")" Visible="@drawerVisible" Width="620" OnClose="CloseDrawer">
+    @if (selectedDetail is null)
+    {
+        <LoadingState />
+    }
+    else
+    {
+        <div class="profile-list">
+            <div><span>Bệnh nhân</span><strong>@selectedDetail.PatientName</strong></div>
+            <div><span>Dịch vụ</span><strong>@selectedDetail.ServiceName</strong></div>
+            <div><span>Giờ</span><strong>@selectedDetail.StartTime.ToString("HH\\:mm") - @selectedDetail.EndTime.ToString("HH\\:mm")</strong></div>
+            <div><span>Trạng thái</span><StatusTag Status="@selectedDetail.Status" /></div>
+        </div>
+        <div class="section">
+            <Button Type="@ButtonType.Primary" OnClick="ShowTreatmentForm">Add Treatment Notes</Button>
+            <Button OnClick="Complete">Mark Completed</Button>
+        </div>
+    }
+</Drawer>
+
+<Modal Title="@("Treatment Notes")" Visible="@treatmentVisible" OnCancel="CloseTreatmentForm" OnOk="SaveTreatment">
+    <div class="form-grid">
+        <div class="field" style="grid-column: 1 / -1"><label>Diagnosis</label><input @bind="treatment.Diagnosis" /></div>
+        <div class="field" style="grid-column: 1 / -1"><label>Treatment description</label><textarea @bind="treatment.TreatmentDescription"></textarea></div>
+        <div class="field"><label>Doctor note</label><textarea @bind="treatment.DoctorNote"></textarea></div>
+        <div class="field"><label>Follow-up</label><input type="text" @bind="followUpText" /></div>
+        <div class="field"><label>Medicine</label><input @bind="medicineName" /></div>
+        <div class="field"><label>Dosage</label><input @bind="dosage" /></div>
+        <div class="field"><label>Frequency</label><input @bind="frequency" /></div>
+        <div class="field"><label>Duration</label><input @bind="duration" /></div>
+    </div>
+</Modal>
+
+<Modal Title="@("Thong bao")" Visible="@messageVisible" OnCancel="CloseMessage" OnOk="CloseMessage">
+    <p>@modalMessage</p>
+</Modal>
+
+@code {
+    private bool loading = true;
+    private bool drawerVisible;
+    private bool treatmentVisible;
+    private bool messageVisible;
+    private string? error;
+    private string? modalMessage;
+    private Guid doctorId;
+    private Guid userId;
+    private Guid? treatmentRecordId;
+    private IReadOnlyList<AppointmentListItemDto> appointments = [];
+    private AppointmentDetailDto? selectedDetail;
+    private TreatmentRecordRequest treatment = new();
+    private string? followUpText;
+    private string medicineName = "Ibuprofen";
+    private string dosage = "200mg";
+    private string frequency = "2 lần/ngày";
+    private string duration = "3 ngày";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var auth = await AuthStateProvider.GetAuthenticationStateAsync();
+        doctorId = auth.User.GetDoctorId() ?? Guid.Empty;
+        userId = auth.User.GetUserId();
+        await Load();
+    }
+
+    private async Task Load()
+    {
+        appointments = doctorId == Guid.Empty ? [] : await DoctorService.GetTodayAppointmentsAsync(doctorId);
+        loading = false;
+    }
+
+    private async Task OpenAppointment(Guid id)
+    {
+        selectedDetail = await BookingService.GetAppointmentDetailAsync(id);
+        drawerVisible = true;
+    }
+
+    private void CloseDrawer()
+    {
+        drawerVisible = false;
+    }
+
+    private void ShowTreatmentForm()
+    {
+        if (selectedDetail is null)
+        {
+            return;
+        }
+
+        treatment = new TreatmentRecordRequest
+        {
+            AppointmentId = selectedDetail.Id,
+            DoctorId = doctorId,
+            Diagnosis = selectedDetail.Treatment?.Diagnosis ?? "",
+            TreatmentDescription = selectedDetail.Treatment?.TreatmentDescription ?? "",
+            DoctorNote = selectedDetail.Treatment?.DoctorNote
+        };
+        treatmentRecordId = selectedDetail.Treatment?.Id;
+        treatmentVisible = true;
+    }
+
+    private void CloseTreatmentForm()
+    {
+        treatmentVisible = false;
+    }
+
+    private async Task SaveTreatment()
+    {
+        error = null;
+        treatment.FollowUpDate = DateOnly.TryParse(followUpText, out var follow) ? follow : null;
+        var result = await DoctorService.AddTreatmentRecordAsync(treatment);
+        if (!result.Succeeded || result.Value == Guid.Empty)
+        {
+            error = result.Error;
+            return;
+        }
+
+        treatmentRecordId = result.Value;
+        var prescription = await DoctorService.AddPrescriptionAsync(new PrescriptionRequest
+        {
+            TreatmentRecordId = result.Value,
+            DoctorId = doctorId,
+            Note = "Đơn thuốc mock tạo từ dashboard bác sĩ.",
+            Items =
+            [
+                new PrescriptionItemDto(medicineName, dosage, frequency, duration, "Uống sau ăn")
+            ]
+        });
+
+        treatmentVisible = false;
+        modalMessage = prescription.Succeeded ? "Đã lưu treatment note và đơn thuốc mock." : prescription.Error;
+        messageVisible = true;
+        if (selectedDetail is not null)
+        {
+            await OpenAppointment(selectedDetail.Id);
+        }
+        await Load();
+    }
+
+    private async Task Complete()
+    {
+        if (selectedDetail is null)
+        {
+            return;
+        }
+
+        var result = await DoctorService.CompleteAppointmentAsync(selectedDetail.Id, doctorId, userId);
+        modalMessage = result.Succeeded ? "Đã hoàn tất lịch hẹn và tạo invoice." : result.Error;
+        messageVisible = true;
+        await OpenAppointment(selectedDetail.Id);
+        await Load();
+    }
+
+    private void CloseMessage()
+    {
+        messageVisible = false;
+    }
+}

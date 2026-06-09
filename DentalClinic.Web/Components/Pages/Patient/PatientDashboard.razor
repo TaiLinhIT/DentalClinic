@@ -1,0 +1,62 @@
+@page "/patient"
+@attribute [Authorize(Roles = RoleNames.Patient)]
+@inject AuthenticationStateProvider AuthStateProvider
+@inject IBookingService BookingService
+@inject IInvoiceService InvoiceService
+@inject DentalClinic.Application.Abstractions.INotificationService NotificationService
+
+<ClinicPageHeader Title="Patient Dashboard" Subtitle="Tổng quan lịch hẹn, hóa đơn và thông báo của bạn.">
+    <Actions><a class="pill-link" href="/patient/book">Book Appointment</a></Actions>
+</ClinicPageHeader>
+
+@if (loading)
+{
+    <LoadingState />
+}
+else
+{
+    <div class="grid grid-4">
+        <div class="stat-card metric-blue"><span>Lịch sắp tới</span><strong>@upcoming</strong></div>
+        <div class="stat-card metric-green"><span>Đã hoàn tất</span><strong>@completed</strong></div>
+        <div class="stat-card metric-cyan"><span>Thông báo mới</span><strong>@unread</strong></div>
+        <div class="stat-card metric-red"><span>Hóa đơn mở</span><strong>@openAmount.ToString("n0")</strong></div>
+    </div>
+
+    <div class="section">
+        <Card Title="Lịch hẹn gần đây">
+            <Table TItem="AppointmentListItemDto" DataSource="@appointments.Take(5)" Bordered="true" HidePagination="true" />
+        </Card>
+    </div>
+}
+
+@code {
+    private bool loading = true;
+    private IReadOnlyList<AppointmentListItemDto> appointments = [];
+    private int upcoming;
+    private int completed;
+    private int unread;
+    private decimal openAmount;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var auth = await AuthStateProvider.GetAuthenticationStateAsync();
+        var patientId = auth.User.GetPatientId();
+        var userId = auth.User.GetUserId();
+        if (patientId is null)
+        {
+            loading = false;
+            return;
+        }
+
+        appointments = await BookingService.GetPatientAppointmentsAsync(patientId.Value);
+        var invoices = await InvoiceService.GetPatientInvoicesAsync(patientId.Value);
+        var notifications = await NotificationService.GetForUserAsync(userId);
+        var today = DateOnly.FromDateTime(DateTime.Today);
+
+        upcoming = appointments.Count(x => x.AppointmentDate >= today && x.Status is not AppointmentStatus.Cancelled and not AppointmentStatus.Completed);
+        completed = appointments.Count(x => x.Status == AppointmentStatus.Completed);
+        unread = notifications.Count(x => !x.IsRead);
+        openAmount = invoices.Where(x => x.Status != InvoiceStatus.Paid && x.Status != InvoiceStatus.Cancelled).Sum(x => x.FinalAmount);
+        loading = false;
+    }
+}

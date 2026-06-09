@@ -1,0 +1,56 @@
+@page "/doctors"
+@attribute [AllowAnonymous]
+@inject IAdminService AdminService
+
+<ClinicPageHeader Title="Doctors" Subtitle="Đội ngũ bác sĩ với chuyên môn, phí tư vấn và hồ sơ công khai." />
+
+@if (loading)
+{
+    <LoadingState />
+}
+else if (!string.IsNullOrWhiteSpace(error))
+{
+    <ErrorState Message="@error" />
+}
+else
+{
+    <div class="grid grid-3">
+        @foreach (var doctor in doctors)
+        {
+            <Card>
+                <div class="header-user">
+                    <Avatar Src="@doctor.AvatarUrl" Text="@doctor.FullName[..1]" Size="@AvatarSize.Large" />
+                    <div>
+                        <strong>@doctor.FullName</strong>
+                        <p>@doctor.Specialty</p>
+                    </div>
+                </div>
+                <p>@doctor.Bio</p>
+                <Tag PresetColor="cyan">@doctor.YearsOfExperience năm kinh nghiệm</Tag>
+                <Tag PresetColor="blue">@doctor.ConsultationFee.ToString("n0") VND</Tag>
+            </Card>
+        }
+    </div>
+}
+
+@code {
+    private bool loading = true;
+    private string? error;
+    private IReadOnlyList<DoctorOptionDto> doctors = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            doctors = await AdminService.GetDoctorsAsync();
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+}

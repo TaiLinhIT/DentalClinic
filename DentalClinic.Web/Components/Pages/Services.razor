@@ -1,0 +1,52 @@
+@page "/services"
+@attribute [AllowAnonymous]
+@inject IAdminService AdminService
+
+<ClinicPageHeader Title="Services" Subtitle="Các dịch vụ nha khoa được seed sẵn trong hệ thống, có thể quản lý ở Admin CRUD." />
+
+@if (loading)
+{
+    <LoadingState />
+}
+else if (!string.IsNullOrWhiteSpace(error))
+{
+    <ErrorState Message="@error" />
+}
+else
+{
+    <div class="grid grid-3">
+        @foreach (var service in services)
+        {
+            <Card Title="@service.Name">
+                <p>@service.Description</p>
+                <Tag PresetColor="blue">@service.DurationMinutes phút</Tag>
+                <Tag PresetColor="green">@service.Price.ToString("n0") VND</Tag>
+                <div class="section">
+                    <a class="primary-link" href="/patient/book">Chọn dịch vụ</a>
+                </div>
+            </Card>
+        }
+    </div>
+}
+
+@code {
+    private bool loading = true;
+    private string? error;
+    private IReadOnlyList<ServiceOptionDto> services = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            services = await AdminService.GetServicesAsync(false);
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+}

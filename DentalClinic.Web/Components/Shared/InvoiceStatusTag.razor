@@ -1,0 +1,14 @@
+<Tag PresetColor="@Color">@Status.ToString()</Tag>
+
+@code {
+    [Parameter] public InvoiceStatus Status { get; set; }
+
+    private string Color => Status switch
+    {
+        InvoiceStatus.Paid => "green",
+        InvoiceStatus.Issued => "blue",
+        InvoiceStatus.Draft => "gold",
+        InvoiceStatus.Cancelled => "red",
+        _ => "default"
+    };
+}

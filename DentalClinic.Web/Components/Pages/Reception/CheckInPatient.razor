@@ -1,0 +1,52 @@
+@page "/reception/check-in"
+@attribute [Authorize(Roles = RoleNames.Receptionist)]
+@inject AuthenticationStateProvider AuthStateProvider
+@inject IReceptionService ReceptionService
+
+<ClinicPageHeader Title="Check-in Patient" Subtitle="Cập nhật trạng thái lịch hẹn tại quầy lễ tân." />
+
+<ErrorState Message="@error" />
+
+@if (loading)
+{
+    <LoadingState />
+}
+else
+{
+    <AppointmentTable Items="@appointments" ShowActions="true">
+        <RowActions Context="item">
+            <div class="inline-actions">
+                <Button OnClick="() => Change(item.Id, AppointmentStatus.CheckedIn)">Check-in</Button>
+                <Button OnClick="() => Change(item.Id, AppointmentStatus.InProgress)">In Progress</Button>
+                <Button OnClick="() => Change(item.Id, AppointmentStatus.NoShow)">No-show</Button>
+            </div>
+        </RowActions>
+    </AppointmentTable>
+}
+
+@code {
+    private bool loading = true;
+    private string? error;
+    private Guid userId;
+    private IReadOnlyList<AppointmentListItemDto> appointments = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var auth = await AuthStateProvider.GetAuthenticationStateAsync();
+        userId = auth.User.GetUserId();
+        await Load();
+    }
+
+    private async Task Load()
+    {
+        appointments = await ReceptionService.GetAppointmentsByDateAsync(DateOnly.FromDateTime(DateTime.Today));
+        loading = false;
+    }
+
+    private async Task Change(Guid appointmentId, AppointmentStatus status)
+    {
+        var result = await ReceptionService.ChangeAppointmentStatusAsync(appointmentId, status, userId, "Updated by receptionist");
+        error = result.Succeeded ? null : result.Error;
+        await Load();
+    }
+}

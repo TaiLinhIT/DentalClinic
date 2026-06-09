@@ -1,0 +1,95 @@
+@page "/"
+@attribute [AllowAnonymous]
+@inject IAdminService AdminService
+
+<section class="hero">
+    <div>
+        <span class="eyebrow">Modern dental care</span>
+        <h1>BlueCare Dental</h1>
+        <p>Đặt lịch khám răng nhanh, xem bác sĩ còn trống theo thời gian thực, theo dõi điều trị, đơn thuốc và hóa đơn trong một cổng duy nhất.</p>
+        <div class="hero-actions">
+            <a class="pill-link" href="/patient/book">Đặt lịch ngay</a>
+            <a class="ghost-link" href="/services">Xem dịch vụ</a>
+        </div>
+    </div>
+</section>
+
+<div class="section grid grid-4">
+    <Card>
+        <Statistic TValue="int" Title="Bác sĩ" Value="@doctorCount" />
+    </Card>
+    <Card>
+        <Statistic TValue="int" Title="Dịch vụ" Value="@serviceCount" />
+    </Card>
+    <Card>
+        <Statistic TValue="int" Title="Phòng khám" Value="@roomCount" />
+    </Card>
+    <Card>
+        <Statistic TValue="int" Title="Lịch tháng này" Value="@appointmentCount" />
+    </Card>
+</div>
+
+<div class="section grid grid-2">
+    <Card Title="Flow bệnh nhân đặt lịch">
+        <Steps Current="1" Direction="@StepsDirection.Vertical">
+            <Step Title="Chọn dịch vụ" Description="Xem giá, thời lượng và mô tả điều trị." />
+            <Step Title="Chọn bác sĩ" Description="Lọc bác sĩ theo chuyên môn và kinh nghiệm." />
+            <Step Title="Chọn khung giờ" Description="Chỉ hiện slot còn trống, không trùng lịch hoặc phòng." />
+            <Step Title="Nhận thông báo" Description="Theo dõi lịch hẹn, hóa đơn và điều trị." />
+        </Steps>
+    </Card>
+    <Card Title="Dịch vụ nổi bật">
+        @if (loading)
+        {
+            <LoadingState />
+        }
+        else if (!string.IsNullOrWhiteSpace(error))
+        {
+            <ErrorState Message="@error" />
+        }
+        else
+        {
+            <Tabs>
+                @foreach (var service in services.Take(4))
+                {
+                    <TabPane Key="@service.Id.ToString()" Tab="@service.Name">
+                        <p>@service.Description</p>
+                        <strong>@service.Price.ToString("n0") VND</strong>
+                        <p>@service.DurationMinutes phút</p>
+                    </TabPane>
+                }
+            </Tabs>
+        }
+    </Card>
+</div>
+
+@code {
+    private bool loading = true;
+    private string? error;
+    private IReadOnlyList<ServiceOptionDto> services = [];
+    private int doctorCount;
+    private int serviceCount;
+    private int roomCount;
+    private int appointmentCount;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var dashboard = await AdminService.GetDashboardAsync();
+            doctorCount = dashboard.Doctors;
+            serviceCount = dashboard.ActiveServices;
+            roomCount = dashboard.Rooms;
+            appointmentCount = dashboard.AppointmentsThisMonth;
+            services = await AdminService.GetServicesAsync(false);
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+}

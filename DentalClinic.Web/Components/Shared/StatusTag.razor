@@ -1,0 +1,17 @@
+<Tag PresetColor="@Color">@Status.ToString()</Tag>
+
+@code {
+    [Parameter] public AppointmentStatus Status { get; set; }
+
+    private string Color => Status switch
+    {
+        AppointmentStatus.Pending => "blue",
+        AppointmentStatus.Confirmed => "cyan",
+        AppointmentStatus.CheckedIn => "gold",
+        AppointmentStatus.InProgress => "purple",
+        AppointmentStatus.Completed => "green",
+        AppointmentStatus.Cancelled => "red",
+        AppointmentStatus.NoShow => "volcano",
+        _ => "default"
+    };
+}

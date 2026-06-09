@@ -1,0 +1,9 @@
+@page "/doctor/profile"
+@attribute [Authorize(Roles = RoleNames.Doctor)]
+
+<ClinicPageHeader Title="Profile" Subtitle="Trang hồ sơ bác sĩ mẫu." />
+
+<Card Title="Doctor profile">
+    <p>Thông tin chuyên môn, avatar và giấy phép hành nghề có thể mở rộng tại đây.</p>
+    <Button Type="@ButtonType.Primary">Save mock</Button>
+</Card>

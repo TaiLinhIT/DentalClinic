@@ -1,0 +1,64 @@
+@page "/patient/notifications"
+@attribute [Authorize(Roles = RoleNames.Patient)]
+@inject AuthenticationStateProvider AuthStateProvider
+@inject DentalClinic.Application.Abstractions.INotificationService NotificationService
+
+<ClinicPageHeader Title="Notifications" Subtitle="Thông báo mock từ hệ thống đặt lịch, hóa đơn và nhắc lịch." />
+
+@if (loading)
+{
+    <LoadingState />
+}
+else if (notifications.Count == 0)
+{
+    <EmptyState Title="Chưa có thông báo" />
+}
+else
+{
+    <div class="grid grid-2">
+        @foreach (var notification in notifications)
+        {
+            <Card>
+                <div class="inline-actions">
+                    <Tag PresetColor="blue">@notification.Type</Tag>
+                    @if (!notification.IsRead)
+                    {
+                        <Badge Status="@BadgeStatus.Processing" Text="New" />
+                    }
+                </div>
+                <h3>@notification.Title</h3>
+                <p>@notification.Message</p>
+                <small>@notification.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</small>
+                @if (!notification.IsRead)
+                {
+                    <div class="section"><Button OnClick="() => MarkRead(notification.Id)">Mark read</Button></div>
+                }
+            </Card>
+        }
+    </div>
+}
+
+@code {
+    private bool loading = true;
+    private Guid userId;
+    private IReadOnlyList<NotificationDto> notifications = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var auth = await AuthStateProvider.GetAuthenticationStateAsync();
+        userId = auth.User.GetUserId();
+        await Load();
+    }
+
+    private async Task Load()
+    {
+        notifications = await NotificationService.GetForUserAsync(userId);
+        loading = false;
+    }
+
+    private async Task MarkRead(Guid id)
+    {
+        await NotificationService.MarkReadAsync(id, userId);
+        await Load();
+    }
+}

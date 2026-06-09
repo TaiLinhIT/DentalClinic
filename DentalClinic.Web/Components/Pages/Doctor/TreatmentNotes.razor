@@ -1,0 +1,14 @@
+@page "/doctor/treatment-notes"
+@attribute [Authorize(Roles = RoleNames.Doctor)]
+
+<ClinicPageHeader Title="Treatment Notes" Subtitle="Ghi chú điều trị được thao tác trực tiếp trong trang Today Appointments." />
+
+<Card Title="Workflow">
+    <Steps Current="2" Direction="@StepsDirection.Vertical">
+        <Step Title="Open Today Appointment" Description="Chọn bệnh nhân trong lịch hôm nay." />
+        <Step Title="Add Treatment Notes" Description="Nhập chẩn đoán, mô tả điều trị và follow-up." />
+        <Step Title="Add Prescription" Description="Tạo đơn thuốc mock cùng treatment record." />
+        <Step Title="Complete Appointment" Description="Đánh dấu hoàn tất và tạo invoice." />
+    </Steps>
+    <div class="section"><a class="pill-link" href="/doctor/today">Mở Today Appointments</a></div>
+</Card>

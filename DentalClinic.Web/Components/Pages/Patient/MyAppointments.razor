@@ -1,0 +1,35 @@
+@page "/patient/appointments"
+@attribute [Authorize(Roles = RoleNames.Patient)]
+@inject AuthenticationStateProvider AuthStateProvider
+@inject IBookingService BookingService
+
+<ClinicPageHeader Title="My Appointments" Subtitle="Theo dõi trạng thái lịch hẹn và mở chi tiết từng buổi khám." />
+
+@if (loading)
+{
+    <LoadingState />
+}
+else
+{
+    <AppointmentTable Items="@appointments" ShowActions="true">
+        <RowActions Context="item">
+            <a class="ghost-link" href="@($"/patient/appointments/{item.Id}")">Detail</a>
+        </RowActions>
+    </AppointmentTable>
+}
+
+@code {
+    private bool loading = true;
+    private IReadOnlyList<AppointmentListItemDto> appointments = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var auth = await AuthStateProvider.GetAuthenticationStateAsync();
+        var patientId = auth.User.GetPatientId();
+        if (patientId.HasValue)
+        {
+            appointments = await BookingService.GetPatientAppointmentsAsync(patientId.Value);
+        }
+        loading = false;
+    }
+}

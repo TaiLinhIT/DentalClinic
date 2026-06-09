@@ -1,0 +1,132 @@
+@inherits LayoutComponentBase
+@inject NavigationManager Navigation
+
+<Layout Class="app-layout">
+    <Sider Class="app-sider" Width="260" Collapsible="true" Breakpoint="BreakpointType.Lg">
+        <a href="/" class="brand">
+            <span class="brand-mark">DC</span>
+            <span>
+                <strong>BlueCare Dental</strong>
+                <small>Booking Center</small>
+            </span>
+        </a>
+
+        <Menu Theme="@MenuTheme.Dark" Mode="@MenuMode.Inline" Class="side-menu">
+            <MenuItem Key="home" RouterLink="/">Home</MenuItem>
+            <MenuItem Key="services" RouterLink="/services">Services</MenuItem>
+            <MenuItem Key="doctors" RouterLink="/doctors">Doctors</MenuItem>
+            <MenuItem Key="pricing" RouterLink="/pricing">Pricing</MenuItem>
+            <MenuItem Key="blog" RouterLink="/blog">Dental Tips</MenuItem>
+            <MenuItem Key="contact" RouterLink="/contact">Contact</MenuItem>
+
+            <AuthorizeView Roles="@RoleNames.Patient">
+                <Authorized>
+                    <MenuItem Key="patient" RouterLink="/patient">Patient Dashboard</MenuItem>
+                    <MenuItem Key="book" RouterLink="/patient/book">Book Appointment</MenuItem>
+                    <MenuItem Key="my-appointments" RouterLink="/patient/appointments">My Appointments</MenuItem>
+                    <MenuItem Key="medical" RouterLink="/patient/medical-profile">Medical Profile</MenuItem>
+                    <MenuItem Key="history" RouterLink="/patient/treatment-history">Treatment History</MenuItem>
+                    <MenuItem Key="prescriptions" RouterLink="/patient/prescriptions">Prescriptions</MenuItem>
+                    <MenuItem Key="invoices" RouterLink="/patient/invoices">Invoices</MenuItem>
+                    <MenuItem Key="notifications" RouterLink="/patient/notifications">Notifications</MenuItem>
+                </Authorized>
+            </AuthorizeView>
+
+            <AuthorizeView Roles="@RoleNames.Doctor">
+                <Authorized>
+                    <MenuItem Key="doctor" RouterLink="/doctor">Doctor Dashboard</MenuItem>
+                    <MenuItem Key="doctor-today" RouterLink="/doctor/today">Today Appointments</MenuItem>
+                    <MenuItem Key="doctor-notes" RouterLink="/doctor/treatment-notes">Treatment Notes</MenuItem>
+                    <MenuItem Key="doctor-prescriptions" RouterLink="/doctor/prescriptions">Prescriptions</MenuItem>
+                    <MenuItem Key="doctor-schedule" RouterLink="/doctor/schedule">Schedule</MenuItem>
+                    <MenuItem Key="doctor-profile" RouterLink="/doctor/profile">Profile</MenuItem>
+                </Authorized>
+            </AuthorizeView>
+
+            <AuthorizeView Roles="@RoleNames.Receptionist">
+                <Authorized>
+                    <MenuItem Key="reception" RouterLink="/reception">Reception Dashboard</MenuItem>
+                    <MenuItem Key="calendar" RouterLink="/reception/calendar">Calendar</MenuItem>
+                    <MenuItem Key="create" RouterLink="/reception/create-appointment">Create Appointment</MenuItem>
+                    <MenuItem Key="checkin" RouterLink="/reception/check-in">Check-in</MenuItem>
+                    <MenuItem Key="patients" RouterLink="/reception/patients">Patients</MenuItem>
+                    <MenuItem Key="reception-invoices" RouterLink="/reception/invoices">Invoices</MenuItem>
+                    <MenuItem Key="reception-notifications" RouterLink="/reception/notifications">Notifications</MenuItem>
+                </Authorized>
+            </AuthorizeView>
+
+            <AuthorizeView Roles="@RoleNames.Admin">
+                <Authorized>
+                    <MenuItem Key="admin" RouterLink="/admin">Admin Dashboard</MenuItem>
+                    <MenuItem Key="users" RouterLink="/admin/users">Users</MenuItem>
+                    <MenuItem Key="admin-doctors" RouterLink="/admin/doctors">Doctors</MenuItem>
+                    <MenuItem Key="admin-services" RouterLink="/admin/services">Services</MenuItem>
+                    <MenuItem Key="rooms" RouterLink="/admin/rooms">Rooms</MenuItem>
+                    <MenuItem Key="schedules" RouterLink="/admin/schedules">Schedules</MenuItem>
+                    <MenuItem Key="appointments" RouterLink="/admin/appointments">Appointments</MenuItem>
+                    <MenuItem Key="reports" RouterLink="/admin/reports">Reports</MenuItem>
+                    <MenuItem Key="settings" RouterLink="/admin/settings">Settings</MenuItem>
+                </Authorized>
+            </AuthorizeView>
+        </Menu>
+    </Sider>
+
+    <Layout>
+        <Header Class="app-header">
+            <div>
+                <span class="eyebrow">Dental Clinic Booking Website</span>
+                <strong>@Title</strong>
+            </div>
+            <AuthorizeView>
+                <Authorized Context="auth">
+                    <div class="header-user">
+                        <Badge Dot="true">
+                            <Avatar Text="@Initials(auth.User.Identity?.Name)" />
+                        </Badge>
+                        <span>@auth.User.Identity?.Name</span>
+                        <a href="/auth/logout" class="ghost-link">Logout</a>
+                    </div>
+                </Authorized>
+                <NotAuthorized>
+                    <div class="header-actions">
+                        <a class="ghost-link" href="/login">Login</a>
+                        <a class="pill-link" href="/register">Register</a>
+                    </div>
+                </NotAuthorized>
+            </AuthorizeView>
+        </Header>
+
+        <Content Class="app-content">
+            @Body
+        </Content>
+    </Layout>
+</Layout>
+
+<div id="blazor-error-ui" data-nosnippet>
+    An unhandled error has occurred.
+    <a href="." class="reload">Reload</a>
+    <span class="dismiss">x</span>
+</div>
+
+@code {
+    private string Title => Navigation.ToBaseRelativePath(Navigation.Uri).Split('/', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() switch
+    {
+        null => "Public Portal",
+        "patient" => "Patient Portal",
+        "doctor" => "Doctor Workspace",
+        "reception" => "Reception Desk",
+        "admin" => "Admin Console",
+        _ => "BlueCare Dental"
+    };
+
+    private static string Initials(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return "DC";
+        }
+
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return string.Concat(parts.TakeLast(2).Select(x => char.ToUpperInvariant(x[0])));
+    }
+}

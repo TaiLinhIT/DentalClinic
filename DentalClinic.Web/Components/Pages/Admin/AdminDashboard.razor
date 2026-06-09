@@ -1,0 +1,38 @@
+@page "/admin"
+@attribute [Authorize(Roles = RoleNames.Admin)]
+@inject IAdminService AdminService
+
+<ClinicPageHeader Title="Admin Dashboard" Subtitle="Quản trị tổng thể người dùng, bác sĩ, dịch vụ, phòng, lịch làm việc và báo cáo." />
+
+@if (loading)
+{
+    <LoadingState />
+}
+else if (dashboard is not null)
+{
+    <div class="grid grid-4">
+        <div class="stat-card metric-blue"><span>Users</span><strong>@dashboard.Users</strong></div>
+        <div class="stat-card metric-cyan"><span>Doctors</span><strong>@dashboard.Doctors</strong></div>
+        <div class="stat-card metric-green"><span>Services</span><strong>@dashboard.ActiveServices</strong></div>
+        <div class="stat-card metric-red"><span>Cancellation</span><strong>@dashboard.CancellationRate%</strong></div>
+    </div>
+    <div class="section grid grid-2">
+        <Card Title="Revenue this month">
+            <Statistic TValue="decimal" Value="@dashboard.RevenueThisMonth" Suffix=" VND" />
+        </Card>
+        <Card Title="Appointments this month">
+            <Statistic TValue="int" Value="@dashboard.AppointmentsThisMonth" />
+        </Card>
+    </div>
+}
+
+@code {
+    private bool loading = true;
+    private AdminDashboardDto? dashboard;
+
+    protected override async Task OnInitializedAsync()
+    {
+        dashboard = await AdminService.GetDashboardAsync();
+        loading = false;
+    }
+}

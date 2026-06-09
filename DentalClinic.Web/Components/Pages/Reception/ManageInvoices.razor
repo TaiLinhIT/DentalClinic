@@ -1,0 +1,60 @@
+@page "/reception/invoices"
+@attribute [Authorize(Roles = RoleNames.Receptionist)]
+@inject IReceptionService ReceptionService
+@inject IInvoiceService InvoiceService
+
+<ClinicPageHeader Title="Manage Invoices" Subtitle="Tạo, in/gửi mock và thanh toán hóa đơn." />
+
+@if (loading)
+{
+    <LoadingState />
+}
+else
+{
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Bệnh nhân</th><th>Dịch vụ</th><th>Số tiền</th><th>Trạng thái</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var invoice in invoices)
+                {
+                    <tr>
+                        <td>@invoice.PatientName</td>
+                        <td>@invoice.ServiceName</td>
+                        <td>@invoice.FinalAmount.ToString("n0") VND</td>
+                        <td><InvoiceStatusTag Status="@invoice.Status" /></td>
+                        <td class="inline-actions">
+                            <Button>Print mock</Button>
+                            <Button>Send mock</Button>
+                            @if (invoice.Status != InvoiceStatus.Paid)
+                            {
+                                <Button Type="@ButtonType.Primary" OnClick="() => Pay(invoice.Id)">Mark paid</Button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private bool loading = true;
+    private IReadOnlyList<InvoiceListItemDto> invoices = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Load();
+    }
+
+    private async Task Load()
+    {
+        invoices = await ReceptionService.GetInvoicesAsync();
+        loading = false;
+    }
+
+    private async Task Pay(Guid id)
+    {
+        await InvoiceService.MarkPaidAsync(id, PaymentMethod.Cash);
+        await Load();
+    }
+}

@@ -1,0 +1,69 @@
+@page "/patient/invoices"
+@attribute [Authorize(Roles = RoleNames.Patient)]
+@inject AuthenticationStateProvider AuthStateProvider
+@inject IInvoiceService InvoiceService
+
+<ClinicPageHeader Title="Invoices" Subtitle="Hóa đơn và thanh toán mock." />
+
+<ErrorState Message="@error" />
+
+@if (loading)
+{
+    <LoadingState />
+}
+else if (invoices.Count == 0)
+{
+    <EmptyState Title="Chưa có hóa đơn" />
+}
+else
+{
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Dịch vụ</th><th>Số tiền</th><th>Trạng thái</th><th>Ngày tạo</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var invoice in invoices)
+                {
+                    <tr>
+                        <td>@invoice.ServiceName</td>
+                        <td>@invoice.FinalAmount.ToString("n0") VND</td>
+                        <td><InvoiceStatusTag Status="@invoice.Status" /></td>
+                        <td>@invoice.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>
+                            @if (invoice.Status != InvoiceStatus.Paid)
+                            {
+                                <Button Type="@ButtonType.Primary" OnClick="() => Pay(invoice.Id)">Pay mock</Button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private bool loading = true;
+    private string? error;
+    private Guid patientId;
+    private IReadOnlyList<InvoiceListItemDto> invoices = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var auth = await AuthStateProvider.GetAuthenticationStateAsync();
+        patientId = auth.User.GetPatientId() ?? Guid.Empty;
+        await Load();
+    }
+
+    private async Task Load()
+    {
+        invoices = patientId == Guid.Empty ? [] : await InvoiceService.GetPatientInvoicesAsync(patientId);
+        loading = false;
+    }
+
+    private async Task Pay(Guid invoiceId)
+    {
+        var result = await InvoiceService.MarkPaidAsync(invoiceId, PaymentMethod.Card);
+        error = result.Succeeded ? null : result.Error;
+        await Load();
+    }
+}

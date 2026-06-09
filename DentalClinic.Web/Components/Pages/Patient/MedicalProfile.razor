@@ -1,0 +1,89 @@
+@page "/patient/medical-profile"
+@attribute [Authorize(Roles = RoleNames.Patient)]
+@inject AuthenticationStateProvider AuthStateProvider
+@inject IAuthService AuthService
+@inject IDoctorService DoctorService
+
+<ClinicPageHeader Title="Medical Profile" Subtitle="Hoàn thiện thông tin y tế để bác sĩ và lễ tân hỗ trợ tốt hơn." />
+
+<ErrorState Message="@error" />
+@if (!string.IsNullOrWhiteSpace(success))
+{
+    <div class="success-box"><strong>Đã lưu</strong><span>@success</span></div>
+}
+
+@if (loading)
+{
+    <LoadingState />
+}
+else
+{
+    <Card>
+        <div class="form-grid">
+            <div class="field"><label>Ngày sinh</label><input type="text" @bind="dateOfBirthText" /></div>
+            <div class="field">
+                <label>Giới tính</label>
+                <select @bind="form.Gender">
+                    <option value="@Gender.Unknown">Unknown</option>
+                    <option value="@Gender.Female">Female</option>
+                    <option value="@Gender.Male">Male</option>
+                    <option value="@Gender.Other">Other</option>
+                </select>
+            </div>
+            <div class="field" style="grid-column: 1 / -1"><label>Địa chỉ</label><input @bind="form.Address" /></div>
+            <div class="field"><label>Dị ứng</label><textarea @bind="form.AllergyNote"></textarea></div>
+            <div class="field"><label>Tiền sử bệnh</label><textarea @bind="form.MedicalHistory"></textarea></div>
+            <div class="field"><label>Liên hệ khẩn cấp</label><input @bind="form.EmergencyContactName" /></div>
+            <div class="field"><label>SĐT khẩn cấp</label><input @bind="form.EmergencyContactPhone" /></div>
+        </div>
+        <div class="section">
+            <Button Type="@ButtonType.Primary" OnClick="Save">Save profile</Button>
+        </div>
+    </Card>
+}
+
+@code {
+    private bool loading = true;
+    private string? error;
+    private string? success;
+    private string? dateOfBirthText;
+    private PatientProfileRequest form = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var auth = await AuthStateProvider.GetAuthenticationStateAsync();
+        var patientId = auth.User.GetPatientId();
+        if (patientId.HasValue)
+        {
+            form.PatientId = patientId.Value;
+            var profile = await DoctorService.GetPatientDetailAsync(patientId.Value);
+            if (profile is not null)
+            {
+                form.DateOfBirth = profile.DateOfBirth;
+                dateOfBirthText = profile.DateOfBirth?.ToString("yyyy-MM-dd");
+                form.Address = profile.Address;
+                form.AllergyNote = profile.AllergyNote;
+                form.MedicalHistory = profile.MedicalHistory;
+                Enum.TryParse<Gender>(profile.Gender, out var gender);
+                form.Gender = gender;
+            }
+        }
+        loading = false;
+    }
+
+    private async Task Save()
+    {
+        error = null;
+        success = null;
+        form.DateOfBirth = DateOnly.TryParse(dateOfBirthText, out var date) ? date : null;
+        var result = await AuthService.CompletePatientProfileAsync(form);
+        if (result.Succeeded)
+        {
+            success = "Hồ sơ y tế đã được cập nhật.";
+        }
+        else
+        {
+            error = result.Error;
+        }
+    }
+}

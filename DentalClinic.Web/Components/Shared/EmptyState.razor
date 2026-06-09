@@ -1,0 +1,9 @@
+<div class="state-box">
+    <strong>@Title</strong>
+    <p>@Message</p>
+</div>
+
+@code {
+    [Parameter] public string Title { get; set; } = "Chưa có dữ liệu";
+    [Parameter] public string Message { get; set; } = "Nội dung sẽ xuất hiện khi hệ thống có dữ liệu phù hợp.";
+}

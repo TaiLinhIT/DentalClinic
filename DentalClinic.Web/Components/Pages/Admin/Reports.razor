@@ -1,0 +1,49 @@
+@page "/admin/reports"
+@attribute [Authorize(Roles = RoleNames.Admin)]
+@inject IReportService ReportService
+
+<ClinicPageHeader Title="Reports" Subtitle="Báo cáo số lịch hẹn, doanh thu và tỷ lệ hủy lịch." />
+
+@if (loading)
+{
+    <LoadingState />
+}
+else if (report is not null)
+{
+    <div class="grid grid-4">
+        @foreach (var metric in report.Metrics)
+        {
+            <div class="stat-card metric-@metric.Tone"><span>@metric.Label</span><strong>@metric.Value.ToString("n0")@metric.Suffix</strong></div>
+        }
+    </div>
+    <div class="section grid grid-2">
+        <Card Title="Status breakdown">
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead><tr><th>Status</th><th>Count</th></tr></thead>
+                    <tbody>
+                        @foreach (var item in report.StatusBreakdown)
+                        {
+                            <tr><td><StatusTag Status="@item.Status" /></td><td>@item.Count</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </Card>
+        <Card Title="Revenue">
+            <Statistic TValue="decimal" Value="@report.Revenue" Suffix=" VND" />
+            <p>Completed: @report.CompletedAppointments / Cancelled: @report.CancelledAppointments</p>
+        </Card>
+    </div>
+}
+
+@code {
+    private bool loading = true;
+    private ReportDashboardDto? report;
+
+    protected override async Task OnInitializedAsync()
+    {
+        report = await ReportService.GetReportsAsync();
+        loading = false;
+    }
+}

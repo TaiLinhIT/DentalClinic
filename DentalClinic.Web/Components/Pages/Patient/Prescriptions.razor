@@ -1,0 +1,53 @@
+@page "/patient/prescriptions"
+@attribute [Authorize(Roles = RoleNames.Patient)]
+@inject AuthenticationStateProvider AuthStateProvider
+@inject IDoctorService DoctorService
+
+<ClinicPageHeader Title="Prescriptions" Subtitle="Đơn thuốc sau khám và hướng dẫn sử dụng." />
+
+@if (loading)
+{
+    <LoadingState />
+}
+else if (profile?.Prescriptions.Count == 0)
+{
+    <EmptyState Title="Chưa có đơn thuốc" />
+}
+else
+{
+    <div class="grid grid-2">
+        @foreach (var prescription in profile!.Prescriptions)
+        {
+            <Card Title="@prescription.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy")">
+                <p>@prescription.Note</p>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead><tr><th>Thuốc</th><th>Liều</th><th>Tần suất</th><th>Thời gian</th></tr></thead>
+                        <tbody>
+                            @foreach (var item in prescription.Items)
+                            {
+                                <tr><td>@item.MedicineName</td><td>@item.Dosage</td><td>@item.Frequency</td><td>@item.Duration</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </Card>
+        }
+    </div>
+}
+
+@code {
+    private bool loading = true;
+    private PatientClinicalProfileDto? profile;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var auth = await AuthStateProvider.GetAuthenticationStateAsync();
+        var patientId = auth.User.GetPatientId();
+        if (patientId.HasValue)
+        {
+            profile = await DoctorService.GetPatientDetailAsync(patientId.Value);
+        }
+        loading = false;
+    }
+}

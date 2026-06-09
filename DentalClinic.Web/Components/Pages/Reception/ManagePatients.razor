@@ -1,0 +1,35 @@
+@page "/reception/patients"
+@attribute [Authorize(Roles = RoleNames.Receptionist)]
+@inject IReceptionService ReceptionService
+
+<ClinicPageHeader Title="Manage Patients" Subtitle="Danh sách bệnh nhân cho lễ tân." />
+
+@if (loading)
+{
+    <LoadingState />
+}
+else
+{
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Họ tên</th><th>Email</th><th>Phone</th><th>Trạng thái</th></tr></thead>
+            <tbody>
+                @foreach (var patient in patients)
+                {
+                    <tr><td>@patient.FullName</td><td>@patient.Email</td><td>@patient.PhoneNumber</td><td><Tag PresetColor="green">Active</Tag></td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private bool loading = true;
+    private IReadOnlyList<UserListItemDto> patients = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        patients = await ReceptionService.GetPatientsAsync();
+        loading = false;
+    }
+}

@@ -1,0 +1,105 @@
+@page "/admin/schedules"
+@attribute [Authorize(Roles = RoleNames.Admin)]
+@inject IAdminService AdminService
+
+<ClinicPageHeader Title="Manage Schedules" Subtitle="Cấu hình lịch làm việc bác sĩ và slot duration.">
+    <Actions><Button Type="@ButtonType.Primary" OnClick="NewSchedule">New Schedule</Button></Actions>
+</ClinicPageHeader>
+
+@if (loading)
+{
+    <LoadingState />
+}
+else
+{
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Doctor</th><th>Day</th><th>Start</th><th>End</th><th>Slot</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var schedule in schedules)
+                {
+                    <tr>
+                        <td>@schedule.DoctorName</td>
+                        <td>@schedule.DayOfWeek</td>
+                        <td>@schedule.StartTime.ToString("HH\\:mm")</td>
+                        <td>@schedule.EndTime.ToString("HH\\:mm")</td>
+                        <td>@schedule.SlotDurationMinutes phút</td>
+                        <td><Tag PresetColor='@(schedule.IsActive ? "green" : "red")'>@(schedule.IsActive ? "Active" : "Inactive")</Tag></td>
+                        <td><Button OnClick="() => Edit(schedule)">Edit</Button></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<Drawer Title="@("Schedule Editor")" Visible="@visible" Width="520" OnClose="Close">
+    <div class="field">
+        <label>Doctor</label>
+        <select @bind="edit.DoctorId">
+            @foreach (var doctor in doctors)
+            {
+                <option value="@doctor.Id">@doctor.FullName</option>
+            }
+        </select>
+    </div>
+    <div class="field section">
+        <label>Day</label>
+        <select @bind="edit.DayOfWeek">
+            @foreach (var day in Enum.GetValues<DayOfWeek>())
+            {
+                <option value="@day">@day</option>
+            }
+        </select>
+    </div>
+    <div class="field section"><label>Start</label><input type="text" @bind="startText" /></div>
+    <div class="field section"><label>End</label><input type="text" @bind="endText" /></div>
+    <div class="field section"><label>Slot duration</label><input type="number" @bind="edit.SlotDurationMinutes" /></div>
+    <div class="section"><Button Type="@ButtonType.Primary" OnClick="Save">Save</Button></div>
+</Drawer>
+
+@code {
+    private bool loading = true;
+    private bool visible;
+    private string startText = "08:00";
+    private string endText = "17:00";
+    private IReadOnlyList<DoctorScheduleDto> schedules = [];
+    private IReadOnlyList<DoctorOptionDto> doctors = [];
+    private DoctorScheduleEditDto edit = new();
+
+    protected override async Task OnInitializedAsync() => await Load();
+
+    private async Task Load()
+    {
+        doctors = await AdminService.GetDoctorsAsync();
+        schedules = await AdminService.GetSchedulesAsync();
+        loading = false;
+    }
+
+    private void NewSchedule()
+    {
+        edit = new DoctorScheduleEditDto { DoctorId = doctors.FirstOrDefault()?.Id ?? Guid.Empty };
+        startText = edit.StartTime.ToString("HH\\:mm");
+        endText = edit.EndTime.ToString("HH\\:mm");
+        visible = true;
+    }
+
+    private void Edit(DoctorScheduleDto schedule)
+    {
+        edit = new DoctorScheduleEditDto { Id = schedule.Id, DoctorId = schedule.DoctorId, DayOfWeek = schedule.DayOfWeek, StartTime = schedule.StartTime, EndTime = schedule.EndTime, SlotDurationMinutes = schedule.SlotDurationMinutes, IsActive = schedule.IsActive };
+        startText = schedule.StartTime.ToString("HH\\:mm");
+        endText = schedule.EndTime.ToString("HH\\:mm");
+        visible = true;
+    }
+
+    private void Close() => visible = false;
+
+    private async Task Save()
+    {
+        edit.StartTime = TimeOnly.TryParse(startText, out var start) ? start : new TimeOnly(8, 0);
+        edit.EndTime = TimeOnly.TryParse(endText, out var end) ? end : new TimeOnly(17, 0);
+        await AdminService.SaveScheduleAsync(edit);
+        visible = false;
+        await Load();
+    }
+}

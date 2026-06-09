@@ -1,0 +1,47 @@
+@page "/doctor/schedule"
+@attribute [Authorize(Roles = RoleNames.Doctor)]
+@inject AuthenticationStateProvider AuthStateProvider
+@inject IDoctorService DoctorService
+
+<ClinicPageHeader Title="Schedule Management" Subtitle="Lịch làm việc hiện tại của bác sĩ." />
+
+@if (loading)
+{
+    <LoadingState />
+}
+else
+{
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Ngày</th><th>Bắt đầu</th><th>Kết thúc</th><th>Slot</th><th>Trạng thái</th></tr></thead>
+            <tbody>
+                @foreach (var item in schedules)
+                {
+                    <tr>
+                        <td>@item.DayOfWeek</td>
+                        <td>@item.StartTime.ToString("HH\\:mm")</td>
+                        <td>@item.EndTime.ToString("HH\\:mm")</td>
+                        <td>@item.SlotDurationMinutes phút</td>
+                        <td><Tag PresetColor='@(item.IsActive ? "green" : "red")'>@(item.IsActive ? "Active" : "Inactive")</Tag></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private bool loading = true;
+    private IReadOnlyList<DoctorScheduleDto> schedules = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var auth = await AuthStateProvider.GetAuthenticationStateAsync();
+        var doctorId = auth.User.GetDoctorId();
+        if (doctorId.HasValue)
+        {
+            schedules = await DoctorService.GetScheduleAsync(doctorId.Value);
+        }
+        loading = false;
+    }
+}

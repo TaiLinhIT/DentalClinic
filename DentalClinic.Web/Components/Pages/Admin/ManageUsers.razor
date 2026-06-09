@@ -1,0 +1,41 @@
+@page "/admin/users"
+@attribute [Authorize(Roles = RoleNames.Admin)]
+@inject IAdminService AdminService
+
+<ClinicPageHeader Title="Manage Users" Subtitle="Danh sách tài khoản hệ thống theo role." />
+
+@if (loading)
+{
+    <LoadingState />
+}
+else
+{
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Full name</th><th>Email</th><th>Phone</th><th>Role</th><th>Status</th></tr></thead>
+            <tbody>
+                @foreach (var user in users)
+                {
+                    <tr>
+                        <td>@user.FullName</td>
+                        <td>@user.Email</td>
+                        <td>@user.PhoneNumber</td>
+                        <td><Tag PresetColor="blue">@user.Role</Tag></td>
+                        <td><Tag PresetColor='@(user.IsActive ? "green" : "red")'>@(user.IsActive ? "Active" : "Inactive")</Tag></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private bool loading = true;
+    private IReadOnlyList<UserListItemDto> users = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        users = await AdminService.GetUsersAsync();
+        loading = false;
+    }
+}

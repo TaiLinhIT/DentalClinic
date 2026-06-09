@@ -1,0 +1,47 @@
+@page "/patient/treatment-history"
+@attribute [Authorize(Roles = RoleNames.Patient)]
+@inject AuthenticationStateProvider AuthStateProvider
+@inject IDoctorService DoctorService
+
+<ClinicPageHeader Title="Treatment History" Subtitle="Lịch sử chẩn đoán và điều trị đã hoàn tất." />
+
+@if (loading)
+{
+    <LoadingState />
+}
+else if (profile?.Treatments.Count == 0)
+{
+    <EmptyState Title="Chưa có lịch sử điều trị" />
+}
+else
+{
+    <div class="grid grid-2">
+        @foreach (var item in profile!.Treatments)
+        {
+            <Card Title="@item.Diagnosis">
+                <p>@item.TreatmentDescription</p>
+                <p>@item.DoctorNote</p>
+                @if (item.FollowUpDate.HasValue)
+                {
+                    <Tag PresetColor="blue">Follow-up @item.FollowUpDate.Value.ToString("dd/MM/yyyy")</Tag>
+                }
+            </Card>
+        }
+    </div>
+}
+
+@code {
+    private bool loading = true;
+    private PatientClinicalProfileDto? profile;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var auth = await AuthStateProvider.GetAuthenticationStateAsync();
+        var patientId = auth.User.GetPatientId();
+        if (patientId.HasValue)
+        {
+            profile = await DoctorService.GetPatientDetailAsync(patientId.Value);
+        }
+        loading = false;
+    }
+}

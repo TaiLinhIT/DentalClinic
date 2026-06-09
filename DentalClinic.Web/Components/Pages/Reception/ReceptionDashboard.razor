@@ -1,0 +1,39 @@
+@page "/reception"
+@attribute [Authorize(Roles = RoleNames.Receptionist)]
+@inject IReceptionService ReceptionService
+
+<ClinicPageHeader Title="Reception Dashboard" Subtitle="Tổng quan lịch hôm nay, trạng thái chờ và workflow quầy lễ tân.">
+    <Actions><a class="pill-link" href="/reception/calendar">Appointment Calendar</a></Actions>
+</ClinicPageHeader>
+
+@if (loading)
+{
+    <LoadingState />
+}
+else if (dashboard is not null)
+{
+    <div class="grid grid-4">
+        <div class="stat-card metric-blue"><span>Today</span><strong>@dashboard.TodayAppointments</strong></div>
+        <div class="stat-card metric-cyan"><span>Waiting</span><strong>@dashboard.Waiting</strong></div>
+        <div class="stat-card metric-red"><span>In progress</span><strong>@dashboard.InProgress</strong></div>
+        <div class="stat-card metric-green"><span>Completed</span><strong>@dashboard.Completed</strong></div>
+    </div>
+    <div class="section">
+        <AppointmentTable Items="@dashboard.TodaySchedule" ShowActions="true">
+            <RowActions Context="item">
+                <a class="ghost-link" href="/reception/check-in">Update</a>
+            </RowActions>
+        </AppointmentTable>
+    </div>
+}
+
+@code {
+    private bool loading = true;
+    private ReceptionDashboardDto? dashboard;
+
+    protected override async Task OnInitializedAsync()
+    {
+        dashboard = await ReceptionService.GetDashboardAsync();
+        loading = false;
+    }
+}

@@ -1,0 +1,46 @@
+@page "/reception/calendar"
+@attribute [Authorize(Roles = RoleNames.Receptionist)]
+@inject IReceptionService ReceptionService
+
+<ClinicPageHeader Title="Appointment Calendar" Subtitle="Calendar + danh sách lịch theo ngày với trạng thái rõ ràng." />
+
+<div class="grid grid-2">
+    <Card Title="Calendar">
+        <Calendar FullScreen="false" />
+        <div class="field section">
+            <label>Chọn ngày xem lịch</label>
+            <input type="text" @bind="selectedDateText" />
+        </div>
+        <div class="section"><Button Type="@ButtonType.Primary" OnClick="Load">View Appointments</Button></div>
+    </Card>
+    <Card Title="@($"Appointments {selectedDate:dd/MM/yyyy}")">
+        @if (loading)
+        {
+            <LoadingState />
+        }
+        else
+        {
+            <AppointmentTable Items="@appointments" />
+        }
+    </Card>
+</div>
+
+@code {
+    private bool loading = true;
+    private DateOnly selectedDate = DateOnly.FromDateTime(DateTime.Today);
+    private string selectedDateText = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd");
+    private IReadOnlyList<AppointmentListItemDto> appointments = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Load();
+    }
+
+    private async Task Load()
+    {
+        loading = true;
+        selectedDate = DateOnly.TryParse(selectedDateText, out var date) ? date : DateOnly.FromDateTime(DateTime.Today);
+        appointments = await ReceptionService.GetAppointmentsByDateAsync(selectedDate);
+        loading = false;
+    }
+}

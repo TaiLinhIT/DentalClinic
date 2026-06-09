@@ -1,0 +1,9 @@
+@page "/doctor/prescriptions"
+@attribute [Authorize(Roles = RoleNames.Doctor)]
+
+<ClinicPageHeader Title="Prescriptions" Subtitle="Đơn thuốc được tạo từ modal Treatment Notes trong lịch hẹn hôm nay." />
+
+<Card Title="Prescription mock">
+    <p>Luồng kê đơn đã được kết nối trong trang Today Appointments. Sau khi lưu treatment note, hệ thống tạo prescription và prescription item mẫu.</p>
+    <a class="primary-link" href="/doctor/today">Đi tới Today Appointments</a>
+</Card>

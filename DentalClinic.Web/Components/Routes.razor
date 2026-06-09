@@ -1,0 +1,29 @@
+@rendermode InteractiveServer
+
+<CascadingAuthenticationState>
+    <Router AppAssembly="typeof(Program).Assembly">
+        <Found Context="routeData">
+            <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)">
+                <NotAuthorized>
+                    <LayoutView Layout="typeof(Layout.MainLayout)">
+                        <div class="auth-wall">
+                            <Card Title="Cần đăng nhập">
+                                <p>Bạn cần đăng nhập bằng tài khoản có quyền phù hợp để mở trang này.</p>
+                                <a class="primary-link" href="/login">Đăng nhập</a>
+                            </Card>
+                        </div>
+                    </LayoutView>
+                </NotAuthorized>
+            </AuthorizeRouteView>
+            <FocusOnNavigate RouteData="routeData" Selector="h1" />
+        </Found>
+        <NotFound>
+            <LayoutView Layout="typeof(Layout.MainLayout)">
+                <Card Title="Không tìm thấy trang">
+                    <p>Đường dẫn này không tồn tại trong hệ thống đặt lịch.</p>
+                    <a class="primary-link" href="/">Về trang chủ</a>
+                </Card>
+            </LayoutView>
+        </NotFound>
+    </Router>
+</CascadingAuthenticationState>

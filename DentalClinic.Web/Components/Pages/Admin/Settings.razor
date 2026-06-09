@@ -1,0 +1,35 @@
+@page "/admin/settings"
+@attribute [Authorize(Roles = RoleNames.Admin)]
+@inject IAdminService AdminService
+
+<ClinicPageHeader Title="Settings" Subtitle="Cấu hình hệ thống seed từ database." />
+
+@if (loading)
+{
+    <LoadingState />
+}
+else
+{
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Key</th><th>Value</th></tr></thead>
+            <tbody>
+                @foreach (var setting in settings)
+                {
+                    <tr><td>@setting.Key</td><td>@setting.Value</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private bool loading = true;
+    private IReadOnlyList<KeyValuePair<string, string>> settings = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        settings = await AdminService.GetSettingsAsync();
+        loading = false;
+    }
+}

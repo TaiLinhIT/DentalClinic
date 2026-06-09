@@ -1,0 +1,105 @@
+@page "/patient/appointments/{Id:guid}"
+@attribute [Authorize(Roles = RoleNames.Patient)]
+@inject AuthenticationStateProvider AuthStateProvider
+@inject IBookingService BookingService
+
+<ClinicPageHeader Title="Appointment Detail" Subtitle="Chi tiết lịch hẹn, treatment record, đơn thuốc, hóa đơn và lịch sử trạng thái." />
+
+@if (loading)
+{
+    <LoadingState />
+}
+else if (detail is null)
+{
+    <EmptyState Title="Không tìm thấy lịch hẹn" />
+}
+else
+{
+    <div class="grid grid-2">
+        <Card Title="Thông tin lịch hẹn">
+            <div class="profile-list">
+                <div><span>Ngày</span><strong>@detail.AppointmentDate.ToString("dd/MM/yyyy")</strong></div>
+                <div><span>Giờ</span><strong>@detail.StartTime.ToString("HH\\:mm") - @detail.EndTime.ToString("HH\\:mm")</strong></div>
+                <div><span>Bác sĩ</span><strong>@detail.DoctorName</strong></div>
+                <div><span>Dịch vụ</span><strong>@detail.ServiceName</strong></div>
+                <div><span>Phòng</span><strong>@detail.RoomName</strong></div>
+                <div><span>Trạng thái</span><StatusTag Status="@detail.Status" /></div>
+            </div>
+        </Card>
+        <Card Title="Hóa đơn / Payment mock">
+            @if (detail.Invoice is null)
+            {
+                <EmptyState Title="Chưa có hóa đơn" Message="Hóa đơn được tạo sau khi bác sĩ hoàn tất khám." />
+            }
+            else
+            {
+                <div class="profile-list">
+                    <div><span>Tổng</span><strong>@detail.Invoice.TotalAmount.ToString("n0") VND</strong></div>
+                    <div><span>Giảm giá</span><strong>@detail.Invoice.DiscountAmount.ToString("n0") VND</strong></div>
+                    <div><span>Thanh toán</span><strong>@detail.Invoice.FinalAmount.ToString("n0") VND</strong></div>
+                    <div><span>Trạng thái</span><InvoiceStatusTag Status="@detail.Invoice.Status" /></div>
+                </div>
+            }
+        </Card>
+    </div>
+
+    <div class="section grid grid-2">
+        <Card Title="Treatment">
+            @if (detail.Treatment is null)
+            {
+                <EmptyState Title="Chưa có ghi chú điều trị" />
+            }
+            else
+            {
+                <p><strong>@detail.Treatment.Diagnosis</strong></p>
+                <p>@detail.Treatment.TreatmentDescription</p>
+                <p>@detail.Treatment.DoctorNote</p>
+            }
+        </Card>
+        <Card Title="Prescription">
+            @if (detail.Prescription is null)
+            {
+                <EmptyState Title="Chưa có đơn thuốc" />
+            }
+            else
+            {
+                <p>@detail.Prescription.Note</p>
+                <ul>
+                    @foreach (var item in detail.Prescription.Items)
+                    {
+                        <li>@item.MedicineName - @item.Dosage - @item.Frequency - @item.Duration</li>
+                    }
+                </ul>
+            }
+        </Card>
+    </div>
+
+    <div class="section">
+        <Card Title="Status history">
+            <div class="timeline">
+                @foreach (var item in detail.History)
+                {
+                    <div class="timeline-item">
+                        <strong>@item.NewStatus</strong>
+                        <p>@item.ChangedBy - @item.ChangedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p>
+                        <span>@item.Note</span>
+                    </div>
+                }
+            </div>
+        </Card>
+    </div>
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+    private bool loading = true;
+    private AppointmentDetailDto? detail;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var auth = await AuthStateProvider.GetAuthenticationStateAsync();
+        var patientId = auth.User.GetPatientId();
+        detail = await BookingService.GetAppointmentDetailAsync(Id, patientId);
+        loading = false;
+    }
+}

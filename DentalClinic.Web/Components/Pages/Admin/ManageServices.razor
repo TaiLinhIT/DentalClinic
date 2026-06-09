@@ -1,0 +1,80 @@
+@page "/admin/services"
+@attribute [Authorize(Roles = RoleNames.Admin)]
+@inject IAdminService AdminService
+
+<ClinicPageHeader Title="Manage Services" Subtitle="CRUD dịch vụ nha khoa.">
+    <Actions><Button Type="@ButtonType.Primary" OnClick="NewService">New Service</Button></Actions>
+</ClinicPageHeader>
+
+<ErrorState Message="@error" />
+
+@if (loading)
+{
+    <LoadingState />
+}
+else
+{
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Name</th><th>Duration</th><th>Price</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var service in services)
+                {
+                    <tr>
+                        <td>@service.Name</td>
+                        <td>@service.DurationMinutes phút</td>
+                        <td>@service.Price.ToString("n0") VND</td>
+                        <td><Button OnClick="() => Edit(service)">Edit</Button></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<Drawer Title="@("Service Editor")" Visible="@drawerVisible" Width="520" OnClose="CloseDrawer">
+    <div class="field"><label>Name</label><input @bind="edit.Name" /></div>
+    <div class="field section"><label>Description</label><textarea @bind="edit.Description"></textarea></div>
+    <div class="field section"><label>Duration minutes</label><input type="number" @bind="edit.DurationMinutes" /></div>
+    <div class="field section"><label>Price</label><input type="number" @bind="edit.Price" /></div>
+    <div class="field section"><label>Icon URL</label><input @bind="edit.IconUrl" /></div>
+    <div class="section"><Button Type="@ButtonType.Primary" OnClick="Save">Save</Button></div>
+</Drawer>
+
+@code {
+    private bool loading = true;
+    private bool drawerVisible;
+    private string? error;
+    private IReadOnlyList<ServiceOptionDto> services = [];
+    private ServiceEditDto edit = new();
+
+    protected override async Task OnInitializedAsync() => await Load();
+
+    private async Task Load()
+    {
+        services = await AdminService.GetServicesAsync();
+        loading = false;
+    }
+
+    private void NewService()
+    {
+        edit = new();
+        drawerVisible = true;
+    }
+
+    private void Edit(ServiceOptionDto service)
+    {
+        edit = new ServiceEditDto { Id = service.Id, Name = service.Name, Description = service.Description, DurationMinutes = service.DurationMinutes, Price = service.Price, IconUrl = service.IconUrl, IsActive = true };
+        drawerVisible = true;
+    }
+
+    private void CloseDrawer() => drawerVisible = false;
+
+    private async Task Save()
+    {
+        var result = await AdminService.SaveServiceAsync(edit);
+        error = result.Succeeded ? null : result.Error;
+        drawerVisible = !result.Succeeded;
+        await Load();
+    }
+}

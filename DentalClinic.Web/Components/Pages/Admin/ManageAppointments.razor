@@ -1,0 +1,25 @@
+@page "/admin/appointments"
+@attribute [Authorize(Roles = RoleNames.Admin)]
+@inject IAdminService AdminService
+
+<ClinicPageHeader Title="Manage Appointments" Subtitle="Danh sách toàn bộ lịch hẹn trong hệ thống." />
+
+@if (loading)
+{
+    <LoadingState />
+}
+else
+{
+    <AppointmentTable Items="@appointments" />
+}
+
+@code {
+    private bool loading = true;
+    private IReadOnlyList<AppointmentListItemDto> appointments = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        appointments = await AdminService.GetAppointmentsAsync();
+        loading = false;
+    }
+}

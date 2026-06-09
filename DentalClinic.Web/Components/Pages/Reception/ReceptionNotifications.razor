@@ -1,0 +1,35 @@
+@page "/reception/notifications"
+@attribute [Authorize(Roles = RoleNames.Receptionist)]
+@inject AuthenticationStateProvider AuthStateProvider
+@inject DentalClinic.Application.Abstractions.INotificationService NotificationService
+
+<ClinicPageHeader Title="Notifications" Subtitle="Thông báo mock cho lễ tân." />
+
+@if (loading)
+{
+    <LoadingState />
+}
+else
+{
+    <div class="grid grid-2">
+        @foreach (var notification in notifications)
+        {
+            <Card Title="@notification.Title">
+                <p>@notification.Message</p>
+                <Tag PresetColor="blue">@notification.Type</Tag>
+            </Card>
+        }
+    </div>
+}
+
+@code {
+    private bool loading = true;
+    private IReadOnlyList<NotificationDto> notifications = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var auth = await AuthStateProvider.GetAuthenticationStateAsync();
+        notifications = await NotificationService.GetForUserAsync(auth.User.GetUserId());
+        loading = false;
+    }
+}

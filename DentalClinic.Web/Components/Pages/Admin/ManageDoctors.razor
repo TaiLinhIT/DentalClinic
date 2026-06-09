@@ -1,0 +1,72 @@
+@page "/admin/doctors"
+@attribute [Authorize(Roles = RoleNames.Admin)]
+@inject IAdminService AdminService
+
+<ClinicPageHeader Title="Manage Doctors" Subtitle="Tạo tài khoản bác sĩ và xem danh sách bác sĩ.">
+    <Actions><Button Type="@ButtonType.Primary" OnClick="() => showCreate = true">Create Doctor</Button></Actions>
+</ClinicPageHeader>
+
+<ErrorState Message="@error" />
+
+@if (loading)
+{
+    <LoadingState />
+}
+else
+{
+    <div class="grid grid-3">
+        @foreach (var doctor in doctors)
+        {
+            <Card Title="@doctor.FullName">
+                <p>@doctor.Specialty</p>
+                <p>@doctor.Bio</p>
+                <Tag PresetColor="cyan">@doctor.YearsOfExperience năm</Tag>
+                <Tag PresetColor="blue">@doctor.ConsultationFee.ToString("n0") VND</Tag>
+            </Card>
+        }
+    </div>
+}
+
+<Modal Title="@("Create Doctor Account")" Visible="@showCreate" OnCancel="Close" OnOk="Create">
+    <div class="form-grid">
+        <div class="field"><label>Full name</label><input @bind="form.FullName" /></div>
+        <div class="field"><label>Email</label><input @bind="form.Email" /></div>
+        <div class="field"><label>Phone</label><input @bind="form.PhoneNumber" /></div>
+        <div class="field"><label>Password</label><input @bind="form.Password" /></div>
+        <div class="field"><label>Specialty</label><input @bind="form.Specialty" /></div>
+        <div class="field"><label>License</label><input @bind="form.LicenseNumber" /></div>
+        <div class="field"><label>Years</label><input type="number" @bind="form.YearsOfExperience" /></div>
+        <div class="field"><label>Consultation fee</label><input type="number" @bind="form.ConsultationFee" /></div>
+        <div class="field" style="grid-column: 1 / -1"><label>Bio</label><textarea @bind="form.Bio"></textarea></div>
+    </div>
+</Modal>
+
+@code {
+    private bool loading = true;
+    private bool showCreate;
+    private string? error;
+    private CreateDoctorRequest form = new();
+    private IReadOnlyList<DoctorOptionDto> doctors = [];
+
+    protected override async Task OnInitializedAsync() => await Load();
+
+    private async Task Load()
+    {
+        doctors = await AdminService.GetDoctorsAsync();
+        loading = false;
+    }
+
+    private void Close() => showCreate = false;
+
+    private async Task Create()
+    {
+        var result = await AdminService.CreateDoctorAsync(form);
+        error = result.Succeeded ? null : result.Error;
+        showCreate = !result.Succeeded;
+        if (result.Succeeded)
+        {
+            form = new();
+            await Load();
+        }
+    }
+}

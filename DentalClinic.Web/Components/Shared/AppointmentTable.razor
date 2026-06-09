@@ -1,0 +1,50 @@
+@if (Items.Count == 0)
+{
+    <EmptyState Title="Không có lịch hẹn" Message="Danh sách hiện đang trống." />
+}
+else
+{
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Ngày</th>
+                    <th>Giờ</th>
+                    <th>Bệnh nhân</th>
+                    <th>Bác sĩ</th>
+                    <th>Dịch vụ</th>
+                    <th>Phòng</th>
+                    <th>Trạng thái</th>
+                    @if (ShowActions)
+                    {
+                        <th></th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Items)
+                {
+                    <tr>
+                        <td>@item.AppointmentDate.ToString("dd/MM/yyyy")</td>
+                        <td>@item.StartTime.ToString("HH\\:mm") - @item.EndTime.ToString("HH\\:mm")</td>
+                        <td>@item.PatientName</td>
+                        <td>@item.DoctorName</td>
+                        <td>@item.ServiceName</td>
+                        <td>@item.RoomName</td>
+                        <td><StatusTag Status="@item.Status" /></td>
+                        @if (ShowActions)
+                        {
+                            <td>@RowActions?.Invoke(item)</td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    [Parameter] public IReadOnlyList<AppointmentListItemDto> Items { get; set; } = [];
+    [Parameter] public bool ShowActions { get; set; }
+    [Parameter] public RenderFragment<AppointmentListItemDto>? RowActions { get; set; }
+}

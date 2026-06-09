@@ -1,0 +1,45 @@
+@page "/doctor"
+@attribute [Authorize(Roles = RoleNames.Doctor)]
+@inject AuthenticationStateProvider AuthStateProvider
+@inject IDoctorService DoctorService
+
+<ClinicPageHeader Title="Doctor Dashboard" Subtitle="Tập trung vào lịch hẹn hôm nay, bệnh nhân đã check-in và doanh thu đã thanh toán.">
+    <Actions><a class="pill-link" href="/doctor/today">Today Appointments</a></Actions>
+</ClinicPageHeader>
+
+@if (loading)
+{
+    <LoadingState />
+}
+else if (dashboard is not null)
+{
+    <div class="grid grid-4">
+        <div class="stat-card metric-blue"><span>Today</span><strong>@dashboard.TodayAppointments</strong></div>
+        <div class="stat-card metric-cyan"><span>Checked-in</span><strong>@dashboard.CheckedIn</strong></div>
+        <div class="stat-card metric-green"><span>Completed</span><strong>@dashboard.CompletedToday</strong></div>
+        <div class="stat-card metric-red"><span>Revenue</span><strong>@dashboard.TodayRevenue.ToString("n0")</strong></div>
+    </div>
+    <div class="section">
+        <AppointmentTable Items="@dashboard.TodaySchedule" ShowActions="true">
+            <RowActions Context="item">
+                <a class="ghost-link" href="/doctor/today">Open</a>
+            </RowActions>
+        </AppointmentTable>
+    </div>
+}
+
+@code {
+    private bool loading = true;
+    private DoctorDashboardDto? dashboard;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var auth = await AuthStateProvider.GetAuthenticationStateAsync();
+        var doctorId = auth.User.GetDoctorId();
+        if (doctorId.HasValue)
+        {
+            dashboard = await DoctorService.GetDashboardAsync(doctorId.Value);
+        }
+        loading = false;
+    }
+}

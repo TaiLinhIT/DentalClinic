@@ -1,0 +1,65 @@
+@page "/admin/rooms"
+@attribute [Authorize(Roles = RoleNames.Admin)]
+@inject IAdminService AdminService
+
+<ClinicPageHeader Title="Manage Rooms" Subtitle="CRUD phòng khám.">
+    <Actions><Button Type="@ButtonType.Primary" OnClick="NewRoom">New Room</Button></Actions>
+</ClinicPageHeader>
+
+@if (loading)
+{
+    <LoadingState />
+}
+else
+{
+    <div class="grid grid-3">
+        @foreach (var room in rooms)
+        {
+            <Card Title="@room.RoomName">
+                <p>@room.Description</p>
+                <Button OnClick="() => Edit(room)">Edit</Button>
+            </Card>
+        }
+    </div>
+}
+
+<Modal Title="@("Room Editor")" Visible="@visible" OnCancel="Close" OnOk="Save">
+    <div class="field"><label>Room name</label><input @bind="edit.RoomName" /></div>
+    <div class="field section"><label>Description</label><textarea @bind="edit.Description"></textarea></div>
+</Modal>
+
+@code {
+    private bool loading = true;
+    private bool visible;
+    private IReadOnlyList<RoomOptionDto> rooms = [];
+    private RoomEditDto edit = new();
+
+    protected override async Task OnInitializedAsync() => await Load();
+
+    private async Task Load()
+    {
+        rooms = await AdminService.GetRoomsAsync();
+        loading = false;
+    }
+
+    private void NewRoom()
+    {
+        edit = new();
+        visible = true;
+    }
+
+    private void Edit(RoomOptionDto room)
+    {
+        edit = new RoomEditDto { Id = room.Id, RoomName = room.RoomName, Description = room.Description, IsActive = true };
+        visible = true;
+    }
+
+    private void Close() => visible = false;
+
+    private async Task Save()
+    {
+        await AdminService.SaveRoomAsync(edit);
+        visible = false;
+        await Load();
+    }
+}

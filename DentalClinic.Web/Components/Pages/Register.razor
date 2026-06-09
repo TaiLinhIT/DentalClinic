@@ -1,0 +1,24 @@
+@page "/register"
+@attribute [AllowAnonymous]
+
+<div class="auth-page">
+    <Card Class="auth-card">
+        <span class="eyebrow">Patient account</span>
+        <h1>Register</h1>
+        @if (!string.IsNullOrWhiteSpace(Error))
+        {
+            <ErrorState Message="@Error" />
+        }
+        <form method="post" action="/auth/register">
+            <div class="field"><label>Full name</label><input name="fullName" required /></div>
+            <div class="field section"><label>Email</label><input name="email" type="email" required /></div>
+            <div class="field section"><label>Phone</label><input name="phoneNumber" /></div>
+            <div class="field section"><label>Password</label><input name="password" type="password" value="Password123!" required /></div>
+            <div class="section"><button class="pill-link" type="submit">Create account</button></div>
+        </form>
+    </Card>
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "error")] public string? Error { get; set; }
+}

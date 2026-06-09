@@ -1,0 +1,49 @@
+@page "/doctor/patients/{PatientId:guid}"
+@attribute [Authorize(Roles = RoleNames.Doctor)]
+@inject IDoctorService DoctorService
+
+<ClinicPageHeader Title="Patient Detail" Subtitle="Hồ sơ y tế, lịch sử điều trị và đơn thuốc của bệnh nhân." />
+
+@if (loading)
+{
+    <LoadingState />
+}
+else if (profile is null)
+{
+    <EmptyState Title="Không tìm thấy bệnh nhân" />
+}
+else
+{
+    <div class="grid grid-2">
+        <Card Title="@profile.FullName">
+            <div class="profile-list">
+                <div><span>Email</span><strong>@profile.Email</strong></div>
+                <div><span>Phone</span><strong>@profile.PhoneNumber</strong></div>
+                <div><span>DOB</span><strong>@profile.DateOfBirth?.ToString("dd/MM/yyyy")</strong></div>
+                <div><span>Allergy</span><strong>@profile.AllergyNote</strong></div>
+                <div><span>Medical history</span><strong>@profile.MedicalHistory</strong></div>
+            </div>
+        </Card>
+        <Card Title="Treatment Notes">
+            @foreach (var item in profile.Treatments)
+            {
+                <div class="timeline-item">
+                    <strong>@item.Diagnosis</strong>
+                    <p>@item.TreatmentDescription</p>
+                </div>
+            }
+        </Card>
+    </div>
+}
+
+@code {
+    [Parameter] public Guid PatientId { get; set; }
+    private bool loading = true;
+    private PatientClinicalProfileDto? profile;
+
+    protected override async Task OnInitializedAsync()
+    {
+        profile = await DoctorService.GetPatientDetailAsync(PatientId);
+        loading = false;
+    }
+}

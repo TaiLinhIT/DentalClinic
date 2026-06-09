@@ -1,0 +1,45 @@
+@page "/pricing"
+@attribute [AllowAnonymous]
+@inject IAdminService AdminService
+
+<ClinicPageHeader Title="Pricing" Subtitle="Bảng giá minh bạch theo dịch vụ. Phí tư vấn bác sĩ được cộng vào hóa đơn sau khi hoàn tất khám." />
+
+@if (loading)
+{
+    <LoadingState />
+}
+else
+{
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Dịch vụ</th>
+                    <th>Thời lượng</th>
+                    <th>Giá</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var service in services)
+                {
+                    <tr>
+                        <td>@service.Name</td>
+                        <td>@service.DurationMinutes phút</td>
+                        <td>@service.Price.ToString("n0") VND</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private bool loading = true;
+    private IReadOnlyList<ServiceOptionDto> services = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        services = await AdminService.GetServicesAsync(false);
+        loading = false;
+    }
+}

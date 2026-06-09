@@ -1,0 +1,9 @@
+@page "/patient/profile"
+@attribute [Authorize(Roles = RoleNames.Patient)]
+
+<ClinicPageHeader Title="Profile Settings" Subtitle="Trang mẫu cho cài đặt cá nhân của bệnh nhân." />
+
+<Card Title="Account settings">
+    <p>Thông tin tài khoản, đổi mật khẩu và avatar có thể mở rộng tại đây.</p>
+    <Button Type="@ButtonType.Primary">Save mock</Button>
+</Card>

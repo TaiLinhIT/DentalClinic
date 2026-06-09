@@ -1,0 +1,181 @@
+@page "/patient/book"
+@attribute [Authorize(Roles = RoleNames.Patient)]
+@inject AuthenticationStateProvider AuthStateProvider
+@inject IBookingService BookingService
+@inject NavigationManager Navigation
+
+<ClinicPageHeader Title="Book Appointment" Subtitle="Chọn dịch vụ, bác sĩ, ngày, khung giờ và xác nhận lịch hẹn." />
+
+<ErrorState Message="@error" />
+@if (!string.IsNullOrWhiteSpace(success))
+{
+    <div class="success-box"><strong>Thành công</strong><span>@success</span></div>
+}
+
+@if (loading)
+{
+    <LoadingState />
+}
+else
+{
+    <div class="booking-panel">
+        <Steps Current="@currentStep">
+            <Step Title="Service" />
+            <Step Title="Doctor" />
+            <Step Title="Date" />
+            <Step Title="Confirm" />
+        </Steps>
+
+        <Form TModel="BookingForm" Model="@form" Layout="@FormLayout.Vertical" Class="section">
+            <div class="form-grid">
+                <div class="field">
+                    <label>Dịch vụ</label>
+                    <Select TItem="ServiceOptionDto" TItemValue="Guid" DataSource="@lookups.Services" LabelName="Name" ValueName="Id" @bind-Value="form.ServiceId" Placeholder="Chọn dịch vụ" />
+                </div>
+                <div class="field">
+                    <label>Bác sĩ</label>
+                    <Select TItem="DoctorOptionDto" TItemValue="Guid" DataSource="@lookups.Doctors" LabelName="FullName" ValueName="Id" @bind-Value="form.DoctorId" Placeholder="Chọn bác sĩ" />
+                </div>
+                <div class="field">
+                    <label>Ngày hẹn</label>
+                    <DatePicker TValue="DateTime?" @bind-Value="selectedDate" Format="dd/MM/yyyy" />
+                </div>
+                <div class="field">
+                    <label>Giờ đã chọn</label>
+                    <TimePicker TValue="DateTime?" Value="@selectedTimePreview" Format="HH:mm" Disabled="true" />
+                </div>
+                <div class="field" style="grid-column: 1 / -1">
+                    <label>Triệu chứng / ghi chú</label>
+                    <textarea @bind="form.PatientNote" placeholder="Ví dụ: đau răng hàm dưới, ê buốt khi uống lạnh..."></textarea>
+                </div>
+            </div>
+        </Form>
+
+        <div class="section inline-actions">
+            <Button Type="@ButtonType.Primary" OnClick="LoadSlots">Tải khung giờ trống</Button>
+            <Button OnClick="Submit" Disabled="@(selectedSlot is null)">Confirm Appointment</Button>
+        </div>
+
+        <div class="section">
+            @if (slotsLoading)
+            {
+                <LoadingState />
+            }
+            else if (slots.Count == 0)
+            {
+                <EmptyState Title="Chưa có khung giờ" Message="Chọn dịch vụ, bác sĩ, ngày hẹn rồi tải khung giờ." />
+            }
+            else
+            {
+                <div class="slot-grid">
+                    @foreach (var slot in slots)
+                    {
+                        <button class="slot-button @(selectedSlot?.StartTime == slot.StartTime ? "active" : "")" @onclick="() => SelectSlot(slot)">
+                            @slot.Label
+                        </button>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private sealed class BookingForm
+    {
+        public Guid ServiceId { get; set; }
+        public Guid DoctorId { get; set; }
+        public string? PatientNote { get; set; }
+    }
+
+    private bool loading = true;
+    private bool slotsLoading;
+    private string? error;
+    private string? success;
+    private int currentStep;
+    private Guid patientId;
+    private Guid userId;
+    private DateTime? selectedDate = DateTime.Today.AddDays(1);
+    private DateTime? selectedTimePreview;
+    private BookingLookupsDto lookups = new([], []);
+    private BookingForm form = new();
+    private IReadOnlyList<TimeSlotOptionDto> slots = [];
+    private TimeSlotOptionDto? selectedSlot;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var auth = await AuthStateProvider.GetAuthenticationStateAsync();
+        patientId = auth.User.GetPatientId() ?? Guid.Empty;
+        userId = auth.User.GetUserId();
+        lookups = await BookingService.GetBookingLookupsAsync();
+        form.ServiceId = lookups.Services.FirstOrDefault()?.Id ?? Guid.Empty;
+        form.DoctorId = lookups.Doctors.FirstOrDefault()?.Id ?? Guid.Empty;
+        loading = false;
+    }
+
+    private async Task LoadSlots()
+    {
+        error = null;
+        success = null;
+        selectedSlot = null;
+        slotsLoading = true;
+        try
+        {
+            if (form.ServiceId == Guid.Empty || form.DoctorId == Guid.Empty || selectedDate is null)
+            {
+                error = "Vui lòng chọn dịch vụ, bác sĩ và ngày hẹn.";
+                return;
+            }
+
+            currentStep = 2;
+            slots = await BookingService.GetAvailableSlotsAsync(form.DoctorId, form.ServiceId, DateOnly.FromDateTime(selectedDate.Value));
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            slotsLoading = false;
+        }
+    }
+
+    private void SelectSlot(TimeSlotOptionDto slot)
+    {
+        selectedSlot = slot;
+        selectedTimePreview = selectedDate?.Date.Add(slot.StartTime.ToTimeSpan());
+        currentStep = 3;
+    }
+
+    private async Task Submit()
+    {
+        error = null;
+        success = null;
+        if (selectedDate is null || selectedSlot is null)
+        {
+            error = "Vui lòng chọn khung giờ.";
+            return;
+        }
+
+        var result = await BookingService.CreateAppointmentAsync(new CreateAppointmentRequest
+        {
+            PatientId = patientId,
+            DoctorId = form.DoctorId,
+            ServiceId = form.ServiceId,
+            AppointmentDate = DateOnly.FromDateTime(selectedDate.Value),
+            StartTime = selectedSlot.StartTime,
+            PatientNote = form.PatientNote,
+            CreatedByUserId = userId
+        });
+
+        if (result.Succeeded && result.Value != Guid.Empty)
+        {
+            success = "Lịch hẹn đã được tạo và thông báo mock đã gửi.";
+            Navigation.NavigateTo($"/patient/appointments/{result.Value}");
+        }
+        else
+        {
+            error = result.Error;
+        }
+    }
+}

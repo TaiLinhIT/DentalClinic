@@ -1,0 +1,23 @@
+@page "/contact"
+@attribute [AllowAnonymous]
+
+<ClinicPageHeader Title="Contact" Subtitle="Thông tin liên hệ mẫu cho phòng khám." />
+
+<div class="grid grid-2">
+    <Card Title="BlueCare Dental Clinic">
+        <div class="profile-list">
+            <div><span>Hotline</span><strong>1900 1009</strong></div>
+            <div><span>Email</span><strong>hello@bluecare-dental.local</strong></div>
+            <div><span>Giờ mở cửa</span><strong>Thứ 2 - Thứ 7, 08:00 - 18:00</strong></div>
+            <div><span>Địa chỉ</span><strong>Quận 1, TP. Hồ Chí Minh</strong></div>
+        </div>
+    </Card>
+    <Card Title="Gửi lời nhắn">
+        <div class="form-grid">
+            <div class="field"><label>Họ tên</label><input /></div>
+            <div class="field"><label>Số điện thoại</label><input /></div>
+            <div class="field" style="grid-column: 1 / -1"><label>Nội dung</label><textarea></textarea></div>
+        </div>
+        <div class="section"><Button Type="@ButtonType.Primary">Gửi mock</Button></div>
+    </Card>
+</div>
